@@ -35,6 +35,26 @@ func TestObjectSQLConcatBuildsGovernedContainsExpression(t *testing.T) {
 	}
 }
 
+func TestObjectSQLConcatAllowsBoundCoalesceForNullableText(t *testing.T) {
+	objects := map[string]queryengine.Object{"employee": {Key: "employee", Fields: []queryengine.Field{
+		{Key: "last_name_kana", Type: "text"}, {Key: "first_name_kana", Type: "text"},
+	}}}
+	schema := querymodel.Schema{
+		SQL: "SELECT e.record_id AS employee_id FROM employee e WHERE " +
+			"CONTAINS(CONCAT(COALESCE(e.last_name_kana, :empty_text), COALESCE(e.first_name_kana, :empty_text)), :name) ORDER BY employee_id",
+		Parameters: []querymodel.Parameter{{Key: "empty_text", Type: "text"}, {Key: "name", Type: "text"}},
+	}
+	plan, err := Compile(schema, objects)
+	if err != nil {
+		t.Fatal(err)
+	}
+	concat := plan.Where.Arguments[0]
+	if len(concat.Arguments) != 2 || concat.Arguments[0].Name != "coalesce" ||
+		concat.Arguments[1].Name != "coalesce" {
+		t.Fatalf("concat=%+v", concat)
+	}
+}
+
 func TestObjectSQLConcatRejectsUnsafeShapes(t *testing.T) {
 	objects := map[string]queryengine.Object{"employee": {Key: "employee", Fields: []queryengine.Field{
 		{Key: "last_name", Type: "text"}, {Key: "sequence", Type: "integer"},
@@ -46,6 +66,7 @@ func TestObjectSQLConcatRejectsUnsafeShapes(t *testing.T) {
 		"CONCAT(:left, :right)",
 		"CONCAT(e.last_name, ' ')",
 		"evil.CONCAT(e.last_name, :right)",
+		"CONCAT(NULLIF(e.last_name, :left), :right)",
 	} {
 		t.Run(expression, func(t *testing.T) {
 			schema := querymodel.Schema{SQL: "SELECT e.record_id AS employee_id FROM employee e WHERE CONTAINS(" + expression + ", :name) ORDER BY employee_id", Parameters: parameters}

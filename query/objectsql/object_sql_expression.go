@@ -403,16 +403,47 @@ func (c *objectSQLCompiler) compileConcat(value *sqlparser.FuncExpr) (querymodel
 		if err != nil {
 			return querymodel.Expression{}, err
 		}
-		if expression.Type != "text" {
+		valid, expressionHasField := objectSQLConcatArgument(expression)
+		if !valid {
 			return querymodel.Expression{}, objectSQLPlanError("backend.object_query.type_invalid", "object_query_v1.sql", map[string]string{"function": "concat", "expected": "text fields and declared text parameters"})
 		}
-		hasField = hasField || expression.Kind == "field" || expression.Kind == "function" && expression.Name == "concat"
+		hasField = hasField || expressionHasField
 		result.Arguments = append(result.Arguments, expression)
 	}
 	if !hasField {
 		return querymodel.Expression{}, objectSQLPlanError("backend.object_query.type_invalid", "object_query_v1.sql", map[string]string{"function": "concat", "expected": "at least one published text field"})
 	}
 	return result, nil
+}
+
+// objectSQLConcatArgument permits only bound text leaves and COALESCE wrappers
+// around them. This keeps authored separators bound while allowing nullable
+// published fields to preserve empty-string concatenation semantics.
+func objectSQLConcatArgument(expression querymodel.Expression) (bool, bool) {
+	if expression.Type != "text" {
+		return false, false
+	}
+	switch expression.Kind {
+	case "field":
+		return true, true
+	case "parameter":
+		return true, false
+	case "function":
+		if expression.Name != "concat" && expression.Name != "coalesce" {
+			return false, false
+		}
+		hasField := false
+		for _, argument := range expression.Arguments {
+			valid, argumentHasField := objectSQLConcatArgument(argument)
+			if !valid {
+				return false, false
+			}
+			hasField = hasField || argumentHasField
+		}
+		return true, hasField
+	default:
+		return false, false
+	}
 }
 
 func (c *objectSQLCompiler) compileDateBucket(value *sqlparser.FuncExpr) (querymodel.Expression, error) {
