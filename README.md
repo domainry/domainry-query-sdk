@@ -7,6 +7,7 @@ The SDK owns:
 - typed Object SQL schemas, parameters, projections, ordering, and result columns;
 - source discovery and cardinality validation;
 - bounded list parameters and `IN` expressions;
+- governed text `CONCAT` expressions for literal substring matching;
 - restricted correlated `EXISTS` validation;
 - reserved subject-parameter rules shared by query authors and Runtime.
 

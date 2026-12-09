@@ -320,6 +320,9 @@ func (c *objectSQLCompiler) compileFunction(value *sqlparser.FuncExpr) (querymod
 	if name == "contains" {
 		return c.compileContains(value)
 	}
+	if name == "concat" {
+		return c.compileConcat(value)
+	}
 	allowedArity := map[string][2]int{"coalesce": {2, 8}, "nullif": {2, 2}, "round": {1, 2}, "floor": {1, 1}}
 	arity, ok := allowedArity[name]
 	if !ok || len(value.Exprs) < arity[0] || len(value.Exprs) > arity[1] {
@@ -379,11 +382,37 @@ func (c *objectSQLCompiler) compileContains(value *sqlparser.FuncExpr) (querymod
 		return querymodel.Expression{}, err
 	}
 	metadata, exists := objectSQLField(c.aliases[field.Alias], field.FieldKey)
-	textual := exists && (metadata.Type == "text" || metadata.Type == "long_text" || metadata.Type == "email" || metadata.Type == "phone" || metadata.Type == "url")
-	if field.Kind != "field" || !textual || parameter.Kind != "parameter" || parameter.Type != "text" {
+	textualField := field.Kind == "field" && exists && (metadata.Type == "text" || metadata.Type == "long_text" || metadata.Type == "email" || metadata.Type == "phone" || metadata.Type == "url")
+	textualConcat := field.Kind == "function" && field.Name == "concat" && field.Type == "text"
+	if (!textualField && !textualConcat) || parameter.Kind != "parameter" || parameter.Type != "text" {
 		return querymodel.Expression{}, objectSQLPlanError("backend.object_query.type_invalid", "object_query_v1.sql", map[string]string{"function": "contains", "expected": "text field and declared text parameter"})
 	}
 	return querymodel.Expression{Kind: "function", Name: "contains", Type: "boolean", Arguments: []querymodel.Expression{field, parameter}}, nil
+}
+
+// CONCAT joins governed text fields and bound text parameters. Object SQL
+// never accepts string literals, so every authored separator remains bound.
+func (c *objectSQLCompiler) compileConcat(value *sqlparser.FuncExpr) (querymodel.Expression, error) {
+	if len(value.Exprs) < 2 || len(value.Exprs) > 8 {
+		return querymodel.Expression{}, objectSQLPlanError("backend.object_query.function_forbidden", "object_query_v1.sql", map[string]string{"function": "concat"})
+	}
+	result := querymodel.Expression{Kind: "function", Name: "concat", Type: "text"}
+	hasField := false
+	for _, raw := range value.Exprs {
+		expression, err := c.compileExpression(raw, false)
+		if err != nil {
+			return querymodel.Expression{}, err
+		}
+		if expression.Type != "text" {
+			return querymodel.Expression{}, objectSQLPlanError("backend.object_query.type_invalid", "object_query_v1.sql", map[string]string{"function": "concat", "expected": "text fields and declared text parameters"})
+		}
+		hasField = hasField || expression.Kind == "field" || expression.Kind == "function" && expression.Name == "concat"
+		result.Arguments = append(result.Arguments, expression)
+	}
+	if !hasField {
+		return querymodel.Expression{}, objectSQLPlanError("backend.object_query.type_invalid", "object_query_v1.sql", map[string]string{"function": "concat", "expected": "at least one published text field"})
+	}
+	return result, nil
 }
 
 func (c *objectSQLCompiler) compileDateBucket(value *sqlparser.FuncExpr) (querymodel.Expression, error) {
