@@ -3,7 +3,7 @@ module github.com/domainry/domainry-query-sdk
 go 1.26.0
 
 require (
-	github.com/domainry/domainry-foundation v0.2.39
+	github.com/domainry/domainry-foundation v0.2.41
 	github.com/shopspring/decimal v1.4.0
 	vitess.io/vitess v0.23.3
 )
