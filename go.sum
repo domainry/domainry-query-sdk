@@ -1,7 +1,7 @@
 github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc h1:U9qPSI2PIWSS1VwoXQT9A3Wy9MM3WgvqSxFWenqJduM=
 github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/domainry/domainry-foundation v0.2.41 h1:iVBOJwQsXG8ihJ7k5CpoWTT0af0x2z5ke5pXa+WkMJ4=
-github.com/domainry/domainry-foundation v0.2.41/go.mod h1:hUmJfYHE+FzdITj5SnnrPNtUDRmVM0rihNrwYZB1Z3w=
+github.com/domainry/domainry-foundation v0.2.42 h1:hT41Im3UE1r8fAdDIcXjTeqNv+OE9hLDIcZlD/K2hkk=
+github.com/domainry/domainry-foundation v0.2.42/go.mod h1:bCbrdbJXdUajFikHBusyXbAFmyw6o1da23iZYyqUilo=
 github.com/golang/glog v1.2.5 h1:DrW6hGnjIhtvhOIiAKT6Psh/Kd/ldepEa81DKeiRJ5I=
 github.com/golang/glog v1.2.5/go.mod h1:6AhwSGph0fcJtXVM/PEHPqZlFeoLxhs7/t5UDAwmO+w=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
